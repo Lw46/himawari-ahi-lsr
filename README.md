@@ -105,11 +105,11 @@ reflectance of 0.2315.
 
 | Item | Coverage |
 |---|---|
-| Period | 2015-07-07 onward (TODO final start date) |
+| Period | 2015-07-07 onward |
 | Scans per day | about 89: 00:00–13:50 and 23:00–23:50 UTC, every 10 minutes. This is the daytime part of the full disk. |
 | Missing scans | 02:40 UTC every day (the satellite's housekeeping slot), and other scans that JMA did not distribute |
-| Cloud mask times | TODO (currently 00:00–08:50 UTC) |
-| Update | The archive from July 2015 to 2025 is uploaded first. Newer data are then added monthly. |
+| Cloud mask times | 2015-08-06 to 2020-08 and 2024: matches the SR scans. 2020-09 to 2023-12: 00:00–08:50 UTC only. 2015-07-07 to 2015-08-05 and 2025: not yet available. |
+| Update | Processing up to 2025 is complete and the archive is being uploaded step by step. After that, new data are added every 1–2 months. |
 
 ### Satellites
 
@@ -184,12 +184,17 @@ same AWS region as the bucket (**us-west-2**). This makes reading faster.
 
 ## Citation
 
-If you use this dataset, please cite:
+If you use this dataset, please cite the method paper and the evaluation paper:
 
 > Li, W., Ichii, K., Zhang, B., Yamamoto, Y., Yang, W., Miura, T., et al. (2025). Estimation
 > and Evaluation of Land Surface Reflectance from a Next-Generation Geostationary
 > Meteorological Satellite, Himawari-8/9 AHI. *Journal of the Meteorological Society of
 > Japan*. https://doi.org/10.2151/jmsj.2025-005
+
+> Zhang, B., Ichii, K., Li, W., Yamamoto, Y., Yang, W., Sharma, R. C., et al. (2025).
+> Evaluation of Himawari-8 AHI land surface reflectance at mid-latitudes using LEO sensors
+> with off-nadir observation. *Remote Sensing of Environment*, 316, 114491.
+> https://doi.org/10.1016/j.rse.2024.114491
 
 If you use the cloud mask, please also cite:
 
@@ -201,13 +206,6 @@ If you use the cloud mask, please also cite:
 > quantification in land surface temperature retrieved from Himawari-8/AHI data by
 > operational algorithms. *ISPRS Journal of Photogrammetry and Remote Sensing*, 191, 171–187.
 > https://doi.org/10.1016/j.isprsjprs.2022.07.008
-
-Related work:
-
-> Zhang, B., Ichii, K., Li, W., Yamamoto, Y., Yang, W., Sharma, R. C., et al. (2025).
-> Evaluation of Himawari-8 AHI land surface reflectance at mid-latitudes using LEO sensors
-> with off-nadir observation. *Remote Sensing of Environment*, 316, 114491.
-> https://doi.org/10.1016/j.rse.2024.114491
 
 ## License
 
