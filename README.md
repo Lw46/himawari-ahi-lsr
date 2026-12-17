@@ -180,7 +180,10 @@ same AWS region as the bucket (**us-west-2**). This makes reading faster.
   (for example 10:00–14:00 local solar time) avoids most of these cases.
 - TODO: list periods with missing or degraded data (for example, satellite maintenance and
   gaps in the JMA input).
-- TODO: cloud-mask coverage gaps.
+- **Cloud-mask coverage.** From 2020-09 to 2023-12 the cloud mask is available only for
+  00:00–08:50 UTC; afternoon (local time in the west of the domain) and 23:xx UTC scans have
+  no cloud mask in this period. There is no cloud mask yet for 2015-07-07 to 2015-08-05 and
+  for 2025.
 
 ## Citation
 
