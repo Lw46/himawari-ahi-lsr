@@ -212,7 +212,7 @@ If you use the cloud mask, please also cite:
 This dataset is released under the
 [Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/).
 You may share and adapt the data for non-commercial purposes if you give appropriate credit.
-For commercial use, contact us (TODO: contact address).
+For commercial use, please contact liwei97@chiba-u.jp.
 
 ## Acknowledgements
 
