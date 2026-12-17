@@ -48,7 +48,6 @@ You can also use GDAL directly: `gdalinfo /vsis3/ceres-himawari-ahi-lsr/data/cog
 s3://ceres-himawari-ahi-lsr/
 └── data/cog/YYYY/MM/DD/
     ├── H08_YYYYMMDD_HHMM_B01_SR.tif   ... H08_YYYYMMDD_HHMM_B06_SR.tif
-    ├── H08_YYYYMMDD_HHMM_AOT_QA.tif
     └── H08_YYYYMMDD_HHMM_CM.tif
 ```
 
@@ -70,7 +69,6 @@ s3://ceres-himawari-ahi-lsr/
 | `B04_SR` | SR, band 4, 0.86 µm (NIR) | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
 | `B05_SR` | SR, band 5, 1.6 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
 | `B06_SR` | SR, band 6, 2.3 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
-| `AOT_QA` | CAMS aerosol optical thickness at 550 nm used in the correction | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
 | `CM` | Cloud mask: clear-sky index, 0 (cloudy) to 100 (clear); ≥ 95 is treated as clear | 0.02°, 6000 × 6000 | uint8 | 0.01 | 255 |
 
 To get physical values, multiply the stored integer by the scale. The scale is also stored in
@@ -130,8 +128,7 @@ file gives the satellite that made the scan.
 2. **Atmospheric correction.** TOA reflectance is converted to SR with an emulator of the
    6SV radiative-transfer code. The emulator is driven by the solar and viewing geometry and
    by aerosol optical thickness, total column water vapour and total column ozone from the
-   Copernicus Atmosphere Monitoring Service reanalysis (**CAMS EAC4**). The AOT used for each
-   scene is published in the `AOT_QA` file.
+   Copernicus Atmosphere Monitoring Service reanalysis (**CAMS EAC4**).
 3. **Cloud mask.** The cloud mask is produced by the AHIcm algorithm (Yamamoto et al. 2018,
    2022).
 4. **Validation.** SR was evaluated against other satellite products and ground
@@ -158,7 +155,7 @@ same AWS region as the bucket (**us-west-2**). This makes reading faster.
 ## Known issues
 
 - **Over-correction of the red band at low sun under hazy conditions.** When the aerosol optical
-  thickness is high (`AOT_QA` > ~0.4) and the sun–target–satellite geometry is close to forward
+  thickness is high (CAMS AOT at 550 nm > ~0.4) and the sun–target–satellite geometry is close to forward
   scattering (scattering angle < ~120°), the red reflectance can be too low or even negative,
   and NDVI is then too high. Because the satellite is at 140.7°E, this happens mostly in the
   afternoon with a low sun in regions west of the satellite, for example the North China Plain.
