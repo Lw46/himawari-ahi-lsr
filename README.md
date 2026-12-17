@@ -1,0 +1,228 @@
+# Himawari-8/9 AHI Land Surface Reflectance on AWS
+
+<!-- DRAFT. Remaining TODO items are marked "TODO". -->
+
+Ten-minute land surface reflectance (SR) from the Advanced Himawari Imager (AHI) on the
+geostationary satellites Himawari-8 and Himawari-9. The data cover East Asia, Southeast Asia,
+Oceania and the West Pacific (85°E–205°E, 60°N–60°S) from July 2015 onward. The dataset is
+produced by the Ichii Laboratory, Center for Environmental Remote Sensing (CEReS), Chiba
+University.
+
+| | |
+|---|---|
+| Bucket | `s3://ceres-himawari-ahi-lsr/` (us-west-2), public, no AWS account needed |
+| Registry entry | https://registry.opendata.aws/ceres-himawari-ahi-lsr/ (TODO, after launch) |
+| Tutorial | [get-to-know-a-dataset.ipynb](get-to-know-a-dataset.ipynb) |
+| License | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Questions and issues | [GitHub Issues](https://github.com/Lw46/himawari-ahi-lsr/issues) |
+
+## Quick start
+
+List one day and download one file with the AWS CLI. You do not need credentials:
+
+```bash
+aws s3 ls --no-sign-request s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/
+aws s3 cp --no-sign-request s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif .
+```
+
+Read only a small window directly from S3 with Python (rasterio). You do not need to
+download the whole file:
+
+```python
+import os, rasterio
+from rasterio.windows import from_bounds
+
+os.environ["AWS_NO_SIGN_REQUEST"] = "YES"
+url = "s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif"
+with rasterio.open(url) as src:
+    win = from_bounds(138.5, 34.8, 141.0, 36.9, src.transform)   # west, south, east, north
+    red = src.read(1, window=win, masked=True) * src.scales[0]    # reflectance (0-1)
+```
+
+You can also use GDAL directly: `gdalinfo /vsis3/ceres-himawari-ahi-lsr/data/cog/...` with
+`AWS_NO_SIGN_REQUEST=YES`.
+
+## Bucket layout
+
+```
+s3://ceres-himawari-ahi-lsr/
+└── data/cog/YYYY/MM/DD/
+    ├── H08_YYYYMMDD_HHMM_B01_SR.tif   ... H08_YYYYMMDD_HHMM_B06_SR.tif
+    ├── H08_YYYYMMDD_HHMM_AOT_QA.tif
+    └── H08_YYYYMMDD_HHMM_CM.tif
+```
+
+- `YYYYMMDD_HHMM` is the start time of the full-disk scan, in **UTC**. Scans start every
+  10 minutes.
+- The prefix `H08` is used for all files, including those from Himawari-9. To see which
+  satellite made an observation, check the date (see [Satellites](#satellites)).
+- One folder holds one UTC day. For example, `2024/07/15/` holds the scans from
+  00:00 to 13:50 UTC and from 23:00 to 23:50 UTC on 15 July 2024. The 23:xx scans are the
+  morning of the *next* local day in East Asia.
+
+### File naming and products
+
+| File suffix | Content | Grid | Data type | Scale | Nodata |
+|---|---|---|---|---|---|
+| `B01_SR` | SR, band 1, 0.47 µm (blue) | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
+| `B02_SR` | SR, band 2, 0.51 µm (green) | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
+| `B03_SR` | SR, band 3, 0.64 µm (red) | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
+| `B04_SR` | SR, band 4, 0.86 µm (NIR) | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
+| `B05_SR` | SR, band 5, 1.6 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
+| `B06_SR` | SR, band 6, 2.3 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
+| `AOT_QA` | CAMS aerosol optical thickness at 550 nm used in the correction | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
+| `CM` | Cloud mask: clear-sky index (TODO final encoding) | 0.02°, 6000 × 6000 | uint8 | 0.01 | 255 |
+
+To get physical values, multiply the stored integer by the scale. The scale is also stored in
+the file (`src.scales` in rasterio). Example: a stored value of 2315 in `B04_SR` is a NIR
+reflectance of 0.2315.
+
+### Common properties
+
+- **Coordinate system:** geographic latitude/longitude, WGS 84 (EPSG:4326). The grid
+  extends past 180°E: longitudes run from 85° to 205°, not wrapped to −155°. To read a region
+  east of the date line, add 360° to its longitude.
+- **Extent:** 85°E–205°E, 60°N–60°S. The upper-left corner is (85°E, 60°N). Pixel values are
+  for the pixel area (`AREA_OR_POINT=Area`).
+- **Format:** GeoTIFF, stored as Cloud Optimized GeoTIFF (COG) with 512 × 512 internal tiles and ZSTD compression
+  (predictor 2). Each file has internal overviews at 1/4, 1/16 and 1/64 of the full resolution
+  (average resampling) for fast low-resolution views. Use the full resolution for analysis. It can be read by GDAL ≥ 3.4, rasterio, xarray/rioxarray and QGIS.
+- **Metadata tags in every file:** `acquisition_time` (ISO 8601, UTC), `band`,
+  `product`, `satellite`.
+
+### Valid pixels
+
+- `SR` files contain values **over land only**. Ocean and large inland water bodies, space
+  (outside the Earth disk) and pixels without valid input are set to nodata.
+- **Clouds are not removed from the SR files.** Use the `CM` file to select clear-sky
+  pixels. Pixels with a clear-sky index ≥ 0.95 are treated as clear in our publications.
+- SR is computed only during daytime. Pixels near the terminator and at very high solar
+  or viewing zenith angles are less reliable. **We recommend using data with solar zenith angle
+  < 60°** (see [Known issues](#known-issues)) and viewing zenith angle < 65–70°.
+- The 0.02° bands (B05, B06, CM) line up exactly with 2 × 2 blocks of the 0.01° grid.
+
+## Coverage
+
+### Time
+
+| Item | Coverage |
+|---|---|
+| Period | 2015-07-07 onward (TODO final start date) |
+| Scans per day | about 89: 00:00–13:50 and 23:00–23:50 UTC, every 10 minutes. This is the daytime part of the full disk. |
+| Missing scans | 02:40 UTC every day (the satellite's housekeeping slot), and other scans that JMA did not distribute |
+| Cloud mask times | TODO (currently 00:00–08:50 UTC) |
+| Update | The archive from July 2015 to 2025 is uploaded first. Newer data are then added monthly. |
+
+### Satellites
+
+| Period (UTC) | Satellite |
+|---|---|
+| 2015-07-07 to 2022-12-13 | Himawari-8 |
+| 2022-12-13 onward | Himawari-9 |
+
+Both satellites carry the same AHI instrument and are at 140.7°E. TODO: confirm the exact
+switch time. Note: the `satellite` tag currently says `Himawari-8` in all files.
+
+## Processing summary
+
+1. **Input.** AHI Level-1 full-disk data from the Japan Meteorological Agency (JMA). TOA
+   reflectance is computed and resampled to the fixed latitude/longitude grid.
+2. **Atmospheric correction.** TOA reflectance is converted to SR with an emulator of the
+   6SV radiative-transfer code. The emulator is driven by the solar and viewing geometry and
+   by aerosol optical thickness, total column water vapour and total column ozone from the
+   Copernicus Atmosphere Monitoring Service reanalysis (**CAMS EAC4**). The AOT used for each
+   scene is published in the `AOT_QA` file.
+3. **Cloud mask.** The cloud mask is produced by the AHIcm algorithm (Yamamoto et al. 2018,
+   2022).
+4. **Validation.** SR was evaluated against other satellite products and ground
+   observations. Details and accuracy are in Li et al. (2025) and Zhang et al. (2025).
+
+The SR is **not** corrected for the bidirectional reflectance distribution function (BRDF).
+The sun moves during the day, but the satellite view angle at a pixel is fixed. So the
+reflectance of a pixel changes during the day partly because of the sun–target–sensor
+geometry, not only because the surface changes.
+
+## Size
+
+| | Volume |
+|---|---|
+| One SR file, 0.01° band | about 20–40 MB |
+| One day, all products | about 12–13 GB |
+| One year | about 4.4 TB |
+| Whole archive (2015-07 to 2025-09) | about 45 TB |
+
+Because the files are Cloud Optimized GeoTIFFs, you rarely need to download whole files:
+GDAL fetches only the tiles that cover your window. For large analyses, run your code in the
+same AWS region as the bucket (**us-west-2**). This makes reading faster.
+
+## Known issues
+
+- **Over-correction of the red band at low sun under hazy conditions.** When the aerosol optical
+  thickness is high (`AOT_QA` > ~0.4) and the sun–target–satellite geometry is close to forward
+  scattering (scattering angle < ~120°), the red reflectance can be too low or even negative,
+  and NDVI is then too high. Because the satellite is at 140.7°E, this happens mostly in the
+  afternoon with a low sun in regions west of the satellite, for example the North China Plain.
+  In clean air (AOT < 0.1) the same geometry shows no such problem.
+
+  Two effects add up in these cases:
+  1. **The top-of-atmosphere (TOA) signal is already low.** In forward-scattering geometry the
+     sensor sees the shaded side of the canopy and the sun is low, so the TOA red reflectance is
+     small. At six AERONET sites on the North China Plain (XiangHe, Yufa_PEK, Shijiazhuang-SZF,
+     SONET_Xingtai, XuZhou-CUMT, Zhengzhou; clear scans in September 2024), the median TOA red
+     reflectance was 0.050 at scattering angles < 90°, against 0.107 at 150–180°.
+  2. **The aerosol path radiance removed by the correction is largest in forward scattering.**
+     At scattering angles < 90° the correction lowered red reflectance by a median of 0.034
+     (TOA 0.050 → surface 0.013), while at other angles the change was below 0.005. A small
+     overestimate of the aerosol signal (aerosol amount or phase function) is then enough to
+     push the result below zero: 40 % of these scans had negative red reflectance.
+
+  At the same six sites, negative red reflectance occurred in **0–2 % of clear scans with solar
+  zenith angle < 60°**, but in **28 % of afternoon scans with solar zenith angle 60–75°**.
+  **We therefore recommend using only data with solar zenith angle < 60°**, and excluding pixels
+  with negative reflectance. For daily or multi-day composites, using scans around local noon
+  (for example 10:00–14:00 local solar time) avoids most of these cases.
+- TODO: list periods with missing or degraded data (for example, satellite maintenance and
+  gaps in the JMA input).
+- TODO: cloud-mask coverage gaps.
+
+## Citation
+
+If you use this dataset, please cite:
+
+> Li, W., Ichii, K., Zhang, B., Yamamoto, Y., Yang, W., Miura, T., et al. (2025). Estimation
+> and Evaluation of Land Surface Reflectance from a Next-Generation Geostationary
+> Meteorological Satellite, Himawari-8/9 AHI. *Journal of the Meteorological Society of
+> Japan*. https://doi.org/10.2151/jmsj.2025-005
+
+If you use the cloud mask, please also cite:
+
+> Yamamoto, Y., Ishikawa, H., Oku, Y., & Hu, Z. (2018). An algorithm for land surface
+> temperature retrieval using three thermal infrared bands of Himawari-8. *Journal of the
+> Meteorological Society of Japan*, 96B, 59–76. https://doi.org/10.2151/jmsj.2018-005
+
+> Yamamoto, Y., Ichii, K., Ryu, Y., Kang, M., & Murayama, S. (2022). Uncertainty
+> quantification in land surface temperature retrieved from Himawari-8/AHI data by
+> operational algorithms. *ISPRS Journal of Photogrammetry and Remote Sensing*, 191, 171–187.
+> https://doi.org/10.1016/j.isprsjprs.2022.07.008
+
+Related work:
+
+> Zhang, B., Ichii, K., Li, W., Yamamoto, Y., Yang, W., Sharma, R. C., et al. (2025).
+> Evaluation of Himawari-8 AHI land surface reflectance at mid-latitudes using LEO sensors
+> with off-nadir observation. *Remote Sensing of Environment*, 316, 114491.
+> https://doi.org/10.1016/j.rse.2024.114491
+
+## License
+
+This dataset is released under the
+[Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/).
+You may share and adapt the data for non-commercial purposes if you give appropriate credit.
+For commercial use, contact us (TODO: contact address).
+
+## Acknowledgements
+
+Himawari-8/9 data were provided by the Japan Meteorological Agency. Aerosol, water vapour
+and ozone fields are from the Copernicus Atmosphere Monitoring Service (CAMS) EAC4
+reanalysis. Hosting is provided by the
+[AWS Open Data Sponsorship Program](https://aws.amazon.com/opendata/open-data-sponsorship-program/).
+TODO: funding acknowledgements (grant numbers).
