@@ -71,7 +71,7 @@ s3://ceres-himawari-ahi-lsr/
 | `B05_SR` | SR, band 5, 1.6 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
 | `B06_SR` | SR, band 6, 2.3 µm (SWIR) | 0.02°, 6000 × 6000 | int16 | 0.0001 | −32768 |
 | `AOT_QA` | CAMS aerosol optical thickness at 550 nm used in the correction | 0.01°, 12000 × 12000 | int16 | 0.0001 | −32768 |
-| `CM` | Cloud mask: clear-sky index (TODO final encoding) | 0.02°, 6000 × 6000 | uint8 | 0.01 | 255 |
+| `CM` | Cloud mask: clear-sky index, 0 (cloudy) to 100 (clear); ≥ 95 is treated as clear | 0.02°, 6000 × 6000 | uint8 | 0.01 | 255 |
 
 To get physical values, multiply the stored integer by the scale. The scale is also stored in
 the file (`src.scales` in rasterio). Example: a stored value of 2315 in `B04_SR` is a NIR
@@ -120,8 +120,8 @@ reflectance of 0.2315.
 | 2015-07-07 to 2022-12-13 | Himawari-8 |
 | 2022-12-13 onward | Himawari-9 |
 
-Both satellites carry the same AHI instrument and are at 140.7°E. TODO: confirm the exact
-switch time. Note: the `satellite` tag currently says `Himawari-8` in all files.
+Both satellites carry the same AHI instrument and are at 140.7°E. The `satellite` tag in each
+file gives the satellite that made the scan.
 
 ## Processing summary
 
