@@ -220,4 +220,5 @@ Himawari-8/9 data were provided by the Japan Meteorological Agency. Aerosol, wat
 and ozone fields are from the Copernicus Atmosphere Monitoring Service (CAMS) EAC4
 reanalysis. Hosting is provided by the
 [AWS Open Data Sponsorship Program](https://aws.amazon.com/opendata/open-data-sponsorship-program/).
-TODO: funding acknowledgements (grant numbers).
+This work was supported by the JSPS Core-to-Core Program (Grant Number JPJSCCA20220008),
+the MEXT Virtual Laboratory (VL) project, and JSPS KAKENHI Grant Number JP22H05004.
