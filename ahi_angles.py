@@ -8,8 +8,7 @@ Conventions (the same as used in the atmospheric correction):
     bands 1-4) or 0.02 deg (6000 x 6000, bands 5-6 and cloud mask). Angles are computed at
     pixel centres.
   * Time: a full-disk scan takes 10 minutes, so by default the sun angles are computed at the
-    middle of the scan, i.e. the file time HHMM + 5 minutes (UTC). See the README for the time
-    used in the processing of each period (2024-2025: nominal start time, offset 0).
+    middle of the scan, i.e. the file time HHMM + 5 minutes (UTC), as in the processing.
   * Zenith angles in degrees from the vertical; azimuth angles in degrees clockwise from north
     (0 = N, 90 = E), giving the direction from the pixel TOWARDS the sun / satellite.
   * Satellite: geostationary at 140.7E (Himawari-8 and Himawari-9).
