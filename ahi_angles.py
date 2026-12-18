@@ -106,6 +106,29 @@ def sun_angles(t: dt.datetime, lon, lat):
     return sza, saa % f(360)
 
 
+def sun_angles_coarse(t: dt.datetime, res: float = 0.01, bbox: tuple | None = None, step: float = 0.04):
+    """Fast sun angles as used in the processing: computed on the 0.04 deg grid (3000 x 3000)
+    and repeated (nearest neighbour) to the 0.01 / 0.02 deg grid. About 16x (0.01 deg) or 4x
+    (0.02 deg) fewer evaluations; the sun moves < 0.04 deg across a 0.04 deg cell, so the
+    difference from the per-pixel values is below ~0.04 deg. Returns (H, W) arrays on the same
+    pixels as grid(res, bbox)."""
+    k = int(round(step / res))
+    clon, clat = grid(step)
+    sza, saa = sun_angles(t, clon, clat)
+    n = int(round(120 / res))
+    j0, j1, i0, i1 = 0, n, 0, n
+    if bbox is not None:
+        lon, lat = grid(res, bbox)
+        j0 = int(round((lon[0, 0] - X0) / res - 0.5)); j1 = j0 + lon.shape[1]
+        i0 = int(round((Y0 - lat[0, 0]) / res - 0.5)); i1 = i0 + lat.shape[0]
+    ci0, ci1, cj0, cj1 = i0 // k, (i1 - 1) // k + 1, j0 // k, (j1 - 1) // k + 1
+    out = []
+    for a in (sza, saa):
+        a = a[ci0:ci1, cj0:cj1].repeat(k, 0).repeat(k, 1)
+        out.append(a[i0 - ci0 * k:i1 - ci0 * k, j0 - cj0 * k:j1 - cj0 * k])
+    return out[0], out[1]
+
+
 def view_angles(lon, lat, sat_lon: float = SAT_LON):
     """Viewing (satellite) zenith and azimuth (deg) for a geostationary satellite at sat_lon,
     on the WGS84 ellipsoid (geodetic lat/lon, surface height 0). These never change with time,
@@ -148,12 +171,14 @@ def main():
     ap.add_argument("--res", type=float, default=0.01, choices=[0.01, 0.02])
     ap.add_argument("--bbox", type=float, nargs=4, metavar=("W", "S", "E", "N"))
     ap.add_argument("-o", "--out", default="angles.tif")
+    ap.add_argument("--coarse", action="store_true",
+                    help="sun angles on the 0.04 deg grid repeated to --res (fast; as in the processing)")
     a = ap.parse_args()
     import rasterio
     from rasterio.transform import from_origin
     lon, lat = grid(a.res, a.bbox)
     t = scan_time(a.scan)
-    sza, saa = sun_angles(t, lon, lat)
+    sza, saa = sun_angles_coarse(t, a.res, a.bbox) if a.coarse else sun_angles(t, lon, lat)
     vza, vaa = view_angles(lon, lat)
     west, north = lon[0, 0] - a.res / 2, lat[0, 0] + a.res / 2
     prof = dict(driver="GTiff", width=lon.shape[1], height=lat.shape[0], count=4, dtype="float32",

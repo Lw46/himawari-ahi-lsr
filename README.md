@@ -124,6 +124,10 @@ solar zenith angle and below 0.05° for the other angles. The full 12000 × 1200
 the sun angles and 10 s for the viewing angles on one CPU core (the viewing angles never change,
 so compute them once); a small box is instant.
 
+In the processing, the sun angles were taken from a 0.04° grid (3000 × 3000) and repeated to the
+0.01° / 0.02° pixels. `aa.sun_angles_coarse(t, res, bbox)` (or `--coarse` on the command line)
+does the same: about 1 s for the full 0.01° grid, within 0.04° of the per-pixel values.
+
 ## Coverage
 
 ### Time
