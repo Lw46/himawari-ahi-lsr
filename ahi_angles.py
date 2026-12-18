@@ -7,8 +7,9 @@ Conventions (the same as used in the atmospheric correction):
   * Grid: geographic lat/lon (EPSG:4326), upper-left corner 85E, 60N; 0.01 deg (12000 x 12000,
     bands 1-4) or 0.02 deg (6000 x 6000, bands 5-6 and cloud mask). Angles are computed at
     pixel centres.
-  * Time: a full-disk scan takes 10 minutes, so the sun angles are computed at the middle of
-    the scan, i.e. the file time HHMM + 5 minutes (UTC).
+  * Time: a full-disk scan takes 10 minutes, so by default the sun angles are computed at the
+    middle of the scan, i.e. the file time HHMM + 5 minutes (UTC). See the README for the time
+    used in the processing of each period (2024-2025: nominal start time, offset 0).
   * Zenith angles in degrees from the vertical; azimuth angles in degrees clockwise from north
     (0 = N, 90 = E), giving the direction from the pixel TOWARDS the sun / satellite.
   * Satellite: geostationary at 140.7E (Himawari-8 and Himawari-9).
@@ -62,12 +63,13 @@ def grid(res: float = 0.01, bbox: tuple | None = None, dense: bool = False):
     return lon[None, :], lat[:, None]
 
 
-def scan_time(name: str) -> dt.datetime:
-    """Middle of the scan (UTC) from a file name like H09_20240902_0300_..."""
+def scan_time(name: str, offset_minutes: float = 5) -> dt.datetime:
+    """UTC time from a file name like H09_20240902_0300_..., plus offset_minutes
+    (default 5 = middle of the 10-minute scan; use 0 for the nominal start time)."""
     m = re.search(r"(\d{8})_(\d{4})", name)
     if not m:
         raise ValueError(f"no YYYYMMDD_HHMM in {name!r}")
-    return dt.datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M") + dt.timedelta(minutes=5)
+    return dt.datetime.strptime(m.group(1) + m.group(2), "%Y%m%d%H%M") + dt.timedelta(minutes=offset_minutes)
 
 
 def sun_angles(t: dt.datetime, lon, lat):
@@ -171,13 +173,15 @@ def main():
     ap.add_argument("--res", type=float, default=0.01, choices=[0.01, 0.02])
     ap.add_argument("--bbox", type=float, nargs=4, metavar=("W", "S", "E", "N"))
     ap.add_argument("-o", "--out", default="angles.tif")
+    ap.add_argument("--offset", type=float, default=5,
+                    help="minutes added to the file time for the sun angles (default 5 = mid-scan)")
     ap.add_argument("--coarse", action="store_true",
                     help="sun angles on the 0.04 deg grid repeated to --res (fast; as in the processing)")
     a = ap.parse_args()
     import rasterio
     from rasterio.transform import from_origin
     lon, lat = grid(a.res, a.bbox)
-    t = scan_time(a.scan)
+    t = scan_time(a.scan, a.offset)
     sza, saa = sun_angles_coarse(t, a.res, a.bbox) if a.coarse else sun_angles(t, lon, lat)
     vza, vaa = view_angles(lon, lat)
     west, north = lon[0, 0] - a.res / 2, lat[0, 0] + a.res / 2
@@ -188,7 +192,7 @@ def main():
         for k, (name, arr) in enumerate([("SZA", sza), ("SAA", saa), ("VZA", vza), ("VAA", vaa)], 1):
             d.write(arr.astype("f4"), k)
             d.set_band_description(k, name)
-        d.update_tags(time_utc=f"{t:%Y-%m-%dT%H:%M:%S}+00:00", note="sun angles at scan start + 5 min")
+        d.update_tags(time_utc=f"{t:%Y-%m-%dT%H:%M:%S}+00:00", note=f"sun angles at scan start + {a.offset:g} min")
     print(f"wrote {a.out}: {lat.shape[0]} x {lon.shape[1]} pixels, sun at {t:%Y-%m-%d %H:%M} UTC")
 
 

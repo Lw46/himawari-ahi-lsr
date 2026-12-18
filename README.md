@@ -117,16 +117,19 @@ or from the command line (4-band GeoTIFF: SZA, SAA, VZA, VAA):
 python ahi_angles.py H09_20240902_0300 --res 0.01 --bbox 139 35 141 37 -o angles.tif
 ```
 
-The sun angles are computed at the middle of the 10-minute scan (file time + 5 minutes), as in
-the atmospheric correction. Azimuths are clockwise from north, towards the sun / satellite.
-Compared with the angle files used in the processing, the differences are below 0.2° for the
-solar zenith angle and below 0.05° for the other angles. The full 12000 × 12000 grid takes about 5 s for
-the sun angles and 10 s for the viewing angles on one CPU core (the viewing angles never change,
-so compute them once); a small box is instant.
+Angles used in the atmospheric correction:
 
-In the processing, the sun angles were taken from a 0.04° grid (3000 × 3000) and repeated to the
-0.01° / 0.02° pixels. `aa.sun_angles_coarse(t, res, bbox)` (or `--coarse` on the command line)
-does the same: about 1 s for the full 0.01° grid, within 0.04° of the per-pixel values.
+| Period | Sun angles | Viewing angles | Same as |
+|---|---|---|---|
+| 2015–2023 | Precomputed 0.04° grid at the middle of the scan (file time + 5 min), repeated to the 0.01° / 0.02° pixels | Precomputed static files | `sun_angles_coarse(scan_time(name), res)` and `view_angles` |
+| 2024–2025 | Computed for every pixel at the nominal start time (file time) | Computed (spherical Earth) | `sun_angles(scan_time(name, offset_minutes=0), lon, lat)` and `view_angles` |
+
+`ahi_angles.py` reproduces these within 0.2° (solar zenith) and 0.05° (other angles). The
+default (`offset_minutes=5`, middle of the scan) is closest to the true observation time and is
+recommended for new analyses. Azimuths are clockwise from north, towards the sun / satellite.
+The full 12000 × 12000 grid takes about 5 s for the sun angles and 10 s for the viewing angles
+on one CPU core (the viewing angles never change, so compute them once); `sun_angles_coarse`
+takes about 1 s. A small box is instant.
 
 ## Coverage
 
