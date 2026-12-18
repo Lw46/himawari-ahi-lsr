@@ -22,7 +22,7 @@ List one day and download one file with the AWS CLI. You do not need credentials
 
 ```bash
 aws s3 ls --no-sign-request s3://ceres-himawari-lsr/data/cog/2024/07/15/
-aws s3 cp --no-sign-request s3://ceres-himawari-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif .
+aws s3 cp --no-sign-request s3://ceres-himawari-lsr/data/cog/2024/07/15/H09_20240715_0300_B03_SR.tif .
 ```
 
 Read only a small window directly from S3 with Python (rasterio). You do not need to
@@ -33,7 +33,7 @@ import os, rasterio
 from rasterio.windows import from_bounds
 
 os.environ["AWS_NO_SIGN_REQUEST"] = "YES"
-url = "s3://ceres-himawari-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif"
+url = "s3://ceres-himawari-lsr/data/cog/2024/07/15/H09_20240715_0300_B03_SR.tif"
 with rasterio.open(url) as src:
     win = from_bounds(138.5, 34.8, 141.0, 36.9, src.transform)   # west, south, east, north
     red = src.read(1, window=win, masked=True) * src.scales[0]    # reflectance (0-1)
@@ -47,14 +47,14 @@ You can also use GDAL directly: `gdalinfo /vsis3/ceres-himawari-lsr/data/cog/...
 ```
 s3://ceres-himawari-lsr/
 └── data/cog/YYYY/MM/DD/
-    ├── H08_YYYYMMDD_HHMM_B01_SR.tif   ... H08_YYYYMMDD_HHMM_B06_SR.tif
-    └── H08_YYYYMMDD_HHMM_CM.tif
+    ├── H0S_YYYYMMDD_HHMM_B01_SR.tif   ... H0S_YYYYMMDD_HHMM_B06_SR.tif
+    └── H0S_YYYYMMDD_HHMM_CM.tif
 ```
 
 - `YYYYMMDD_HHMM` is the start time of the full-disk scan, in **UTC**. Scans start every
   10 minutes.
-- The prefix `H08` is used for all files, including those from Himawari-9. To see which
-  satellite made an observation, check the date (see [Satellites](#satellites)).
+- `H0S` is the satellite: `H08` (Himawari-8) for scans before 2022-12-13 05:00 UTC and `H09`
+  (Himawari-9) from then on (see [Satellites](#satellites)).
 - One folder holds one UTC day. For example, `2024/07/15/` holds the scans from
   00:00 to 13:50 UTC and from 23:00 to 23:50 UTC on 15 July 2024. The 23:xx scans are the
   morning of the *next* local day in East Asia.
