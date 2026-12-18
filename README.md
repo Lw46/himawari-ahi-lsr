@@ -120,7 +120,9 @@ python ahi_angles.py H09_20240902_0300 --res 0.01 --bbox 139 35 141 37 -o angles
 The sun angles are computed at the middle of the 10-minute scan (file time + 5 minutes), as in
 the atmospheric correction. Azimuths are clockwise from north, towards the sun / satellite.
 Compared with the angle files used in the processing, the differences are below 0.2° for the
-solar zenith angle and below 0.05° for the other angles.
+solar zenith angle and below 0.05° for the other angles. The full 12000 × 12000 grid takes about 5 s for
+the sun angles and 10 s for the viewing angles on one CPU core (the viewing angles never change,
+so compute them once); a small box is instant.
 
 ## Coverage
 

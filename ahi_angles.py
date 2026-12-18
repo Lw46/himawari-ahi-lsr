@@ -42,9 +42,10 @@ F_WGS84 = 1 / 298.257223563
 R_GEO = 42164.16         # km, geostationary orbit radius from Earth's centre
 
 
-def grid(res: float = 0.01, bbox: tuple | None = None):
-    """Pixel-centre lon/lat (2-D arrays) of the dataset grid, optionally cut to a bbox
-    (west, south, east, north) snapped to whole pixels."""
+def grid(res: float = 0.01, bbox: tuple | None = None, dense: bool = False):
+    """Pixel-centre lon/lat of the dataset grid, optionally cut to a bbox (west, south, east,
+    north) snapped to whole pixels. Returns broadcastable arrays of shape (1, W) and (H, 1);
+    use dense=True for full (H, W) arrays."""
     n = int(round(120 / res))
     j0, j1, i0, i1 = 0, n, 0, n
     if bbox is not None:
@@ -54,8 +55,11 @@ def grid(res: float = 0.01, bbox: tuple | None = None):
         j0, i0, j1, i1 = max(j0, 0), max(i0, 0), min(j1, n), min(i1, n)
     lon = X0 + res * (np.arange(j0, j1) + 0.5)
     lat = Y0 - res * (np.arange(i0, i1) + 0.5)
-    lon2, lat2 = np.meshgrid(lon, lat)
-    return lon2, lat2
+    if dense:
+        return np.meshgrid(lon, lat)
+    # broadcastable (1, W) and (H, 1): the angle functions then work per row / column,
+    # which is several times faster and uses far less memory than full 2-D grids
+    return lon[None, :], lat[:, None]
 
 
 def scan_time(name: str) -> dt.datetime:
@@ -93,29 +97,34 @@ def sun_angles(t: dt.datetime, lon, lat):
     tst = (minutes + eqt + 4 * lon) % 1440                      # true solar time, minutes
     ha = np.radians(np.where(tst / 4 < 0, tst / 4 + 180, tst / 4 - 180))
     la = np.radians(lat)
-    cosz = np.clip(np.sin(la) * np.sin(decl) + np.cos(la) * np.cos(decl) * np.cos(ha), -1, 1)
+    f = np.float32
+    sla, cla = np.sin(la).astype(f), np.cos(la).astype(f)
+    sha, cha = np.sin(ha).astype(f), np.cos(ha).astype(f)
+    cosz = np.clip(sla * f(np.sin(decl)) + cla * f(np.cos(decl)) * cha, -1, 1)
     sza = np.degrees(np.arccos(cosz))
-    saa = np.degrees(np.arctan2(np.sin(ha), np.cos(ha) * np.sin(la) - np.tan(decl) * np.cos(la))) + 180
-    return sza, saa % 360
+    saa = np.degrees(np.arctan2(sha * np.ones_like(sla), cha * sla - f(np.tan(decl)) * cla)) + f(180)
+    return sza, saa % f(360)
 
 
 def view_angles(lon, lat, sat_lon: float = SAT_LON):
     """Viewing (satellite) zenith and azimuth (deg) for a geostationary satellite at sat_lon,
-    on the WGS84 ellipsoid (geodetic lat/lon, surface height 0)."""
+    on the WGS84 ellipsoid (geodetic lat/lon, surface height 0). These never change with time,
+    so compute them once per area and reuse them."""
     lon = np.radians(np.asarray(lon, dtype="f8"))
     lat = np.radians(np.asarray(lat, dtype="f8"))
     e2 = F_WGS84 * (2 - F_WGS84)
-    N = A_WGS84 / np.sqrt(1 - e2 * np.sin(lat) ** 2)
-    p = np.stack([N * np.cos(lat) * np.cos(lon), N * np.cos(lat) * np.sin(lon), N * (1 - e2) * np.sin(lat)])
-    sl = np.radians(sat_lon)
-    s = np.array([R_GEO * np.cos(sl), R_GEO * np.sin(sl), 0.0]).reshape(3, *([1] * lat.ndim))
-    v = s - p
-    v /= np.linalg.norm(v, axis=0)
-    up = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)])
-    east = np.stack([-np.sin(lon), np.cos(lon), np.zeros_like(lon)])
-    north = np.stack([-np.sin(lat) * np.cos(lon), -np.sin(lat) * np.sin(lon), np.cos(lat)])
-    vza = np.degrees(np.arccos(np.clip((v * up).sum(0), -1, 1)))
-    vaa = np.degrees(np.arctan2((v * east).sum(0), (v * north).sum(0))) % 360
+    sp, cp = np.sin(lat), np.cos(lat)
+    N = A_WGS84 / np.sqrt(1 - e2 * sp ** 2)
+    nc, dz = N * cp, -N * (1 - e2) * sp                 # ground point: (nc cos lon, nc sin lon, -dz)
+    d = lon - np.radians(sat_lon)
+    rc, rs = R_GEO * np.cos(d), R_GEO * np.sin(d)       # satellite in the pixel's meridian frame
+    # components of (satellite - pixel) along local up / east / north
+    up = cp * (rc - nc) + sp * dz
+    east = -rs * np.ones_like(sp)
+    north = -sp * (rc - nc) + cp * dz
+    norm = np.sqrt((rc - nc) ** 2 + rs ** 2 + dz ** 2)
+    vza = np.degrees(np.arccos(np.clip((up / norm).astype("f4"), -1, 1)))
+    vaa = np.degrees(np.arctan2(east.astype("f4"), north.astype("f4"))) % np.float32(360)
     return vza, vaa
 
 
@@ -147,7 +156,7 @@ def main():
     sza, saa = sun_angles(t, lon, lat)
     vza, vaa = view_angles(lon, lat)
     west, north = lon[0, 0] - a.res / 2, lat[0, 0] + a.res / 2
-    prof = dict(driver="GTiff", width=lon.shape[1], height=lon.shape[0], count=4, dtype="float32",
+    prof = dict(driver="GTiff", width=lon.shape[1], height=lat.shape[0], count=4, dtype="float32",
                 crs="EPSG:4326", transform=from_origin(west, north, a.res, a.res), compress="zstd",
                 tiled=True, blockxsize=512, blockysize=512)
     with rasterio.open(a.out, "w", **prof) as d:
@@ -155,7 +164,7 @@ def main():
             d.write(arr.astype("f4"), k)
             d.set_band_description(k, name)
         d.update_tags(time_utc=f"{t:%Y-%m-%dT%H:%M:%S}+00:00", note="sun angles at scan start + 5 min")
-    print(f"wrote {a.out}: {lon.shape[0]} x {lon.shape[1]} pixels, sun at {t:%Y-%m-%d %H:%M} UTC")
+    print(f"wrote {a.out}: {lat.shape[0]} x {lon.shape[1]} pixels, sun at {t:%Y-%m-%d %H:%M} UTC")
 
 
 if __name__ == "__main__":
