@@ -99,6 +99,29 @@ reflectance of 0.2315.
   < 60°** (see [Known issues](#known-issues)) and viewing zenith angle < 65–70°.
 - The 0.02° bands (B05, B06, CM) line up exactly with 2 × 2 blocks of the 0.01° grid.
 
+### Sun and viewing angles
+
+Angle files are not distributed. Compute them with [`ahi_angles.py`](ahi_angles.py) (numpy only):
+
+```python
+import ahi_angles as aa
+lon, lat = aa.grid(0.01, bbox=(139, 35, 141, 37))     # pixel centres; 0.01 or 0.02 deg
+t = aa.scan_time("H09_20240902_0300_B03_SR.tif")       # scan start + 5 min = 03:05 UTC
+sza, saa = aa.sun_angles(t, lon, lat)                  # solar zenith / azimuth (deg)
+vza, vaa = aa.view_angles(lon, lat)                    # satellite zenith / azimuth (deg)
+```
+
+or from the command line (4-band GeoTIFF: SZA, SAA, VZA, VAA):
+
+```bash
+python ahi_angles.py H09_20240902_0300 --res 0.01 --bbox 139 35 141 37 -o angles.tif
+```
+
+The sun angles are computed at the middle of the 10-minute scan (file time + 5 minutes), as in
+the atmospheric correction. Azimuths are clockwise from north, towards the sun / satellite.
+Compared with the angle files used in the processing, the differences are below 0.2° for the
+solar zenith angle and below 0.05° for the other angles.
+
 ## Coverage
 
 ### Time
