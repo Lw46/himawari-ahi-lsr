@@ -10,7 +10,7 @@ University.
 
 | | |
 |---|---|
-| Bucket | `s3://ceres-himawari-ahi-lsr/` (us-west-2), public, no AWS account needed |
+| Bucket | `s3://ceres-himawari-lsr/` (us-west-2), public, no AWS account needed |
 | Registry entry | https://registry.opendata.aws/ceres-himawari-ahi-lsr/ (TODO, after launch) |
 | Tutorial | [get-to-know-a-dataset.ipynb](get-to-know-a-dataset.ipynb) |
 | License | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
@@ -21,8 +21,8 @@ University.
 List one day and download one file with the AWS CLI. You do not need credentials:
 
 ```bash
-aws s3 ls --no-sign-request s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/
-aws s3 cp --no-sign-request s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif .
+aws s3 ls --no-sign-request s3://ceres-himawari-lsr/data/cog/2024/07/15/
+aws s3 cp --no-sign-request s3://ceres-himawari-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif .
 ```
 
 Read only a small window directly from S3 with Python (rasterio). You do not need to
@@ -33,19 +33,19 @@ import os, rasterio
 from rasterio.windows import from_bounds
 
 os.environ["AWS_NO_SIGN_REQUEST"] = "YES"
-url = "s3://ceres-himawari-ahi-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif"
+url = "s3://ceres-himawari-lsr/data/cog/2024/07/15/H08_20240715_0300_B03_SR.tif"
 with rasterio.open(url) as src:
     win = from_bounds(138.5, 34.8, 141.0, 36.9, src.transform)   # west, south, east, north
     red = src.read(1, window=win, masked=True) * src.scales[0]    # reflectance (0-1)
 ```
 
-You can also use GDAL directly: `gdalinfo /vsis3/ceres-himawari-ahi-lsr/data/cog/...` with
+You can also use GDAL directly: `gdalinfo /vsis3/ceres-himawari-lsr/data/cog/...` with
 `AWS_NO_SIGN_REQUEST=YES`.
 
 ## Bucket layout
 
 ```
-s3://ceres-himawari-ahi-lsr/
+s3://ceres-himawari-lsr/
 └── data/cog/YYYY/MM/DD/
     ├── H08_YYYYMMDD_HHMM_B01_SR.tif   ... H08_YYYYMMDD_HHMM_B06_SR.tif
     └── H08_YYYYMMDD_HHMM_CM.tif
