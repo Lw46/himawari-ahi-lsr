@@ -86,14 +86,14 @@ reflectance of 0.2315.
   (predictor 2). Each file has internal overviews at 1/4, 1/16 and 1/64 of the full resolution
   (average resampling) for fast low-resolution views. Use the full resolution for analysis. It can be read by GDAL ≥ 3.4, rasterio, xarray/rioxarray and QGIS.
 - **Metadata tags in every file:** `acquisition_time` (ISO 8601, UTC), `band`,
-  `product`, `satellite`.
+  `product`, `satellite` (`Himawari-8` or `Himawari-9`), `sensor`, `scale_factor`, `units`.
 
 ### Valid pixels
 
 - `SR` files contain values **over land only**. Ocean and large inland water bodies, space
   (outside the Earth disk) and pixels without valid input are set to nodata.
 - **Clouds are not removed from the SR files.** Use the `CM` file to select clear-sky
-  pixels. Pixels with a clear-sky index ≥ 0.95 are treated as clear in our publications.
+  pixels. Pixels with a clear-sky index ≥ 0.95 (stored value ≥ 95) are treated as clear in our publications.
 - SR is computed only during daytime. Pixels near the terminator and at very high solar
   or viewing zenith angles are less reliable. **We recommend using data with solar zenith angle
   < 60°** (see [Known issues](#known-issues)) and viewing zenith angle < 65–70°.
@@ -169,9 +169,9 @@ geometry, not only because the surface changes.
 | | Volume |
 |---|---|
 | One SR file, 0.01° band | about 20–40 MB |
-| One day, all products | about 12–13 GB |
-| One year | about 4.4 TB |
-| Whole archive (2015-07 to 2025-09) | about 45 TB |
+| One day, all products | about 9–14 GB (smallest in December–January, largest in June) |
+| One year | about 4 TB |
+| Whole archive (2015-07 to 2025-12) | about 42 TB |
 
 Because the files are Cloud Optimized GeoTIFFs, you rarely need to download whole files:
 GDAL fetches only the tiles that cover your window. For large analyses, run your code in the
