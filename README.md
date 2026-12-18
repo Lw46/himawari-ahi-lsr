@@ -11,7 +11,7 @@ University.
 | | |
 |---|---|
 | Bucket | `s3://ceres-himawari-lsr/` (us-west-2), public, no AWS account needed |
-| Registry entry | https://registry.opendata.aws/ceres-himawari-ahi-lsr/ (TODO, after launch) |
+| Registry entry | https://registry.opendata.aws/ceres-himawari-lsr/ (TODO, after launch) |
 | Tutorial | [get-to-know-a-dataset.ipynb](get-to-know-a-dataset.ipynb) |
 | License | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Questions and issues | [GitHub Issues](https://github.com/Lw46/himawari-ahi-lsr/issues) |
